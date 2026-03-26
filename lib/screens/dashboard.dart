@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/budget_provider.dart';
-import '../widgets/add_expense.dart';
+import '../widgets/add_expense_form.dart';
+import '../widgets/goal_card.dart';
+import '../widgets/add_goal_form.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -48,6 +50,47 @@ class DashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (budgetData.isLoadingGoals)
+              const Center(child: CircularProgressIndicator())
+            else if (budgetData.goals.isNotEmpty)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Savings Goals',
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        color: Theme.of(context).colorScheme.primary,
+                        tooltip: 'Add New Goal',
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (ctx) => const AddGoalForm(),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 140, // Locks the height so it only scrolls horizontally
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: budgetData.goals.length,
+                      itemBuilder: (context, index) {
+                        return GoalCard(goal: budgetData.goals[index]);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             Card(
               elevation: 4,
               child: Padding(

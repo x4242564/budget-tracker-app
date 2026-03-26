@@ -10,6 +10,23 @@ class BudgetProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _isLoadingGoals = false;
+  bool get isLoadingGoals => _isLoadingGoals;
+
+  final List<Expense> _expenses = [];
+  final List<Goal> _goals = [];
+  List<Goal> get goals => _goals;
+
+  final List<String> _categories = ['Groceries', 'Clothes', 'Leisure'];
+  List<String> get categories => _categories;
+
+  void addCategory(String newCategory) {
+    if (!_categories.contains(newCategory)) {
+      _categories.add(newCategory);
+      notifyListeners();
+    }
+  }
+
   Future<void> loadExpenses() async {
     _isLoading = true;
     notifyListeners(); // show loading spinner
@@ -19,16 +36,17 @@ class BudgetProvider extends ChangeNotifier {
     _expenses.clear(); // clear prexisting data
     _expenses.addAll(fetchedExpenses);
 
+    for (var expense in fetchedExpenses) {
+      if (!_categories.contains(expense.category)) {
+        _categories.add(expense.category);
+      }
+    }
+
     _isLoading = false;
     notifyListeners(); // hide loading spinner
   }
 
-  final List<Expense> _expenses = [];
-  final List<Goal> _goals = [];
-
   DateTimeRange? _selectedDateRange;
-
-  List<Goal> get goals => _goals;
   DateTimeRange? get selectedDateRange => _selectedDateRange;
 
   List<Expense> get filteredExpenses {
@@ -82,9 +100,38 @@ class BudgetProvider extends ChangeNotifier {
     SheetsAPI.deleteExpense(expense.id);
   }
 
+  Future<void> loadGoals() async {
+    _isLoadingGoals = true;
+    notifyListeners();
+
+    final fetchedGoals = await SheetsAPI.fetchGoals();
+
+    _goals.clear();
+    _goals.addAll(fetchedGoals);
+
+    _isLoadingGoals = false;
+    notifyListeners();
+  }
+
   // add a new goal
-  void addGoal(Goal goal) {
+  void addNewGoal(Goal goal) {
     _goals.add(goal);
     notifyListeners();
+
+    SheetsAPI.insertGoal(goal);
+  }
+
+  void addFundsToGoal(String goalId, double amountToAdd) {
+    // find exact goal
+    final goalIndex = _goals.indexWhere((g) => g.id == goalId);
+    
+    if (goalIndex >= 0) {
+      // increase the current amount
+      _goals[goalIndex].currentAmount += amountToAdd;
+      
+      notifyListeners();
+
+      SheetsAPI.updateGoalAmount(goalId, _goals[goalIndex].currentAmount);
+    }
   }
 }

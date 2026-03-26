@@ -1,5 +1,3 @@
-// lib/models/goal.dart
-
 class Goal {
   final String id;
   final String title;
@@ -11,23 +9,13 @@ class Goal {
     required this.id,
     required this.title,
     required this.targetAmount,
-    this.currentAmount = 0.0, // defaults to 0 when a new goal is made
+    this.currentAmount = 0.0,
     required this.deadline,
   });
 
-  // get helper to calculate progress as a percentage
+  // helper to figure out progression precentage
   double get progressPercentage {
     if (targetAmount == 0) return 0;
-    return currentAmount / targetAmount;
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'title': title,
-      'targetAmount': targetAmount,
-      'currentAmount': currentAmount,
-      'deadline': deadline.toIso8601String(),
-    };
+    return (currentAmount / targetAmount).clamp(0.0, 1.0);
   }
 }

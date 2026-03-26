@@ -16,8 +16,8 @@ void main() async {
 
   runApp(
     ChangeNotifierProvider(
-      // create provider & immediately run loadexpenses()
-      create: (context) => BudgetProvider()..loadExpenses(),
+      // create provider & immediately run loadexpenses() then loadGoals()
+      create: (context) => BudgetProvider()..loadExpenses()..loadGoals(),
       child: const MyApp(),
     ),
   );

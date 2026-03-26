@@ -1,5 +1,3 @@
-// lib/widgets/add_expense_form.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/expense.dart';
@@ -13,13 +11,19 @@ class AddExpenseForm extends StatefulWidget {
 }
 
 class _AddExpenseFormState extends State<AddExpenseForm> {
-  // controllers listen to what the user types in the text fields
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   
   DateTime? _selectedDate;
-  String _selectedCategory = 'Food'; // Default category
-  final List<String> _categories = ['Food', 'Transport', 'Subscriptions', 'Entertainment', 'Other'];
+
+  late String _selectedCategory;
+
+  @override
+  void initState() {
+    super.initState();
+    // once the form opens, grabs the current first category
+    _selectedCategory = context.read<BudgetProvider>().categories.first;
+  }
 
   // best practice to clean up controllers when the widget is destroyed
   @override
@@ -42,6 +46,44 @@ class _AddExpenseFormState extends State<AddExpenseForm> {
     setState(() {
       _selectedDate = pickedDate;
     });
+  }
+
+  void _showAddCategoryDialog() {
+    final categoryController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Category'),
+        content: TextField(
+          controller: categoryController,
+          textCapitalization: TextCapitalization.words, // Automatically capitalizes the first letter
+          decoration: const InputDecoration(labelText: 'Category Name'),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newCat = categoryController.text.trim();
+              if (newCat.isNotEmpty) {
+                // Save it to the Provider
+                context.read<BudgetProvider>().addCategory(newCat);
+                // Set the dropdown to automatically select the new category
+                setState(() {
+                  _selectedCategory = newCat;
+                });
+                Navigator.pop(ctx); // Close the popup
+              }
+            },
+            child: const Text('Add'),
+          )
+        ],
+      ),
+    );
   }
 
   // Validates the data and sends it to the Provider
@@ -76,7 +118,6 @@ class _AddExpenseFormState extends State<AddExpenseForm> {
       category: _selectedCategory,
     );
 
-    // Save it to the "Brain"
     context.read<BudgetProvider>().addExpense(newExpense);
 
     // Close the bottom sheet
@@ -85,8 +126,9 @@ class _AddExpenseFormState extends State<AddExpenseForm> {
 
   @override
   Widget build(BuildContext context) {
+    final dynamicCategories = context.watch<BudgetProvider>().categories;
     return Padding(
-      // Padding handles the keyboard sliding up so it doesn't cover your inputs
+      // Padding handles the keyboard sliding up so it doesn't cover user inputs
       padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: Column(
         mainAxisSize: MainAxisSize.min, // Only take up as much space as needed
@@ -130,7 +172,8 @@ class _AddExpenseFormState extends State<AddExpenseForm> {
             children: [
               DropdownButton<String>(
                 value: _selectedCategory,
-                items: _categories.map((category) => DropdownMenuItem(
+                // Use the dynamic list we just grabbed from the Provider
+                items: dynamicCategories.map((category) => DropdownMenuItem(
                   value: category,
                   child: Text(category),
                 )).toList(),
@@ -141,9 +184,15 @@ class _AddExpenseFormState extends State<AddExpenseForm> {
                   });
                 },
               ),
+              // The new Add Category Button
+              IconButton(
+                icon: Icon(Icons.add_circle, color: Theme.of(context).colorScheme.primary),
+                tooltip: 'Create New Category',
+                onPressed: _showAddCategoryDialog,
+              ),
               const Spacer(),
               TextButton(
-                onPressed: () => Navigator.pop(context), // Cancels and closes
+                onPressed: () => Navigator.pop(context),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
